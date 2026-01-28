@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #123c4a, #021017);
+}
+canvas {
+    display: block;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+let waterTime = 0;
+function drawWater() {
+    waterTime += 0.01;
+
+    ctx.fillStyle = "#0a2e3b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.beginPath();
+    for (let x = 0; x < canvas.width; x++) {
+        let y =
+            canvas.height * 0.6 +
+            Math.sin(x * 0.01 + waterTime) * 12 +
+            Math.sin(x * 0.02 + waterTime * 0.7) * 6;
+        ctx.lineTo(x, y);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.lineTo(0, canvas.height);
+    ctx.closePath();
+
+    ctx.fillStyle = "#134f63";
+    ctx.fill();
+}
+
+let surface = {
+    x: canvas.width / 2,
+    y: canvas.height * 0.55,
+    w: 220,
+    h: 30
+};
+
+function drawSurface() {
+    const floatY = Math.sin(waterTime * 1.5) * 6;
+
+    ctx.fillStyle = "#5a3b1e";
+    ctx.beginPath();
+    ctx.ellipse(
+        surface.x,
+        surface.y + floatY,
+        surface.w / 2,
+        surface.h,
+        Math.sin(waterTime) * 0.05,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    return floatY;
+}
+
+const segments = 110;
+const snake = [];
+for (let i = 0; i < segments; i++) {
+    snake.push({
+        x: surface.x - i * 6,
+        y: surface.y - 18,
+        r: 18 - i * 0.13
+    });
+}
+
+let snakeTime = 0;
+
+function drawSnake(surfaceFloat) {
+    snakeTime += 0.015;
+
+    for (let i = 0; i < snake.length - 1; i++) {
+        const s = snake[i];
+        const n = snake[i + 1];
+
+        const bodyWave = Math.sin(snakeTime + i * 0.25) * 5;
+        s.y = surface.y - 20 + surfaceFloat + bodyWave;
+
+        const grad = ctx.createLinearGradient(s.x, s.y, n.x, n.y);
+        grad.addColorStop(0, "#6f8451");
+        grad.addColorStop(0.5, "#9aad6b");
+        grad.addColorStop(1, "#4a5b34");
+
+        // shadow
+        ctx.strokeStyle = "rgba(0,0,0,0.3)";
+        ctx.lineWidth = s.r + 4;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y + 6);
+        ctx.lineTo(n.x, n.y + 6);
+        ctx.stroke();
+
+        // body
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = s.r;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(n.x, n.y);
+        ctx.stroke();
+    }
+
+    drawHead(surfaceFloat);
+}
+
+function drawHead(surfaceFloat) {
+    const h = snake[0];
+
+    ctx.fillStyle = "#8fa05d";
+    ctx.beginPath();
+    ctx.ellipse(
+        h.x + 8,
+        h.y,
+        26,
+        18,
+        Math.sin(snakeTime) * 0.1,
+        0,
+        Math.PI * 2
+    );
+    ctx.fill();
+
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.arc(h.x + 14, h.y - 5, 3, 0, Math.PI * 2);
+    ctx.arc(h.x + 14, h.y + 5, 3, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawWater();
+    const surfaceFloat = drawSurface();
+    drawSnake(surfaceFloat);
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
